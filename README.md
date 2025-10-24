@@ -12,6 +12,7 @@ Eine intelligente Webanwendung zur automatischen Erstellung professioneller **An
 - **Multi-Format-Export**: Dokumente als PDF und Word (.docx) herunterladen
 - **PDF-Generierung**: Hochwertige PDF-Dokumente im VerumVita® Corporate Design
 - **Word-Export**: Vollständig editierbare Word-Dokumente für flexible Nachbearbeitung
+- **🎨 Farb-Customizer**: Passen Sie alle Dokumentfarben individuell an Ihre Bedürfnisse an
 - **Benutzerfreundliches Interface**: Intuitive Streamlit-Oberfläche
 
 ## 📝 Was ist eine Angebotsbeschreibung?
@@ -26,14 +27,23 @@ Die Anwendung erstellt **keine vollständigen Angebote**, sondern **präzise Bes
 
 Dies ermöglicht eine erste professionelle Kontaktaufnahme, die dann in einem persönlichen Gespräch vertieft wird.
 
-## 🎨 VerumVita® Design
+## 🎨 VerumVita® Design & Farb-Customizer
 
-Die Anwendung verwendet das offizielle VerumVita® Corporate Design:
+Die Anwendung verwendet standardmäßig das offizielle VerumVita® Corporate Design:
 - **Primärfarbe Grün**: `#43AE61`
 - **Sekundärfarbe Grün**: `#45BA7F`
 - **Primärfarbe Grau**: `#5D646C`
 - **Sekundärfarbe Grau**: `#939BA0`
 - **Akzentfarbe Lila**: `#9203B6`
+
+**NEU: Farb-Customizer** 🎨
+- Passen Sie alle Dokumentfarben individuell an
+- 4 vordefinierte Farbschemata (VerumVita, Blau, Lila, Orange)
+- Live-Vorschau Ihrer Farbauswahl
+- Hex-Code und Color Picker Eingabe
+- Ideal für kundenspezifisches Branding
+
+Siehe [COLOR_CUSTOMIZER_GUIDE.md](COLOR_CUSTOMIZER_GUIDE.md) für Details.
 
 **Firmendaten**: Karmarschstr. 46, 30159 Hannover
 
@@ -44,17 +54,21 @@ Die Anwendung verwendet das offizielle VerumVita® Corporate Design:
 
 ## 🚀 Installation
 
-### 1. Repository klonen oder herunterladen
+### 1. Repository klonen
 
 ```bash
-cd /Users/julianjaschinger/Desktop/Angebots-Generierung
+git clone https://github.com/Julee-afk/offers.git
+cd offers
 ```
+
+Alternativ können Sie das Repository auch als ZIP-Datei herunterladen und entpacken.
 
 ### 2. Virtuelle Umgebung erstellen (empfohlen)
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate  # Auf macOS/Linux
+# oder auf Windows: venv\Scripts\activate
 ```
 
 ### 3. Abhängigkeiten installieren

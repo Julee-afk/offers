@@ -89,11 +89,11 @@ class MarkdownParser:
             line = lines[i]
             
             # Code-Block-Behandlung
-            if self.CODE_BLOCK_PATTERN.match(line):
+            code_match = self.CODE_BLOCK_PATTERN.match(line)
+            if code_match:
                 if not self.in_code_block:
                     # Start Code-Block
-                    match = self.CODE_BLOCK_PATTERN.match(line)
-                    self.code_block_language = match.group(1) if match.group(1) else 'text'
+                    self.code_block_language = code_match.group(1) if code_match.group(1) else 'text'
                     self.in_code_block = True
                     self.code_block_lines = []
                 else:
@@ -197,7 +197,7 @@ class MarkdownParser:
     
     def _is_special_line(self, line: str) -> bool:
         """Prüft, ob eine Zeile ein spezielles Markdown-Element ist"""
-        return (
+        return bool(
             self.HEADING_PATTERN.match(line) or
             self.CODE_BLOCK_PATTERN.match(line) or
             self.QUOTE_PATTERN.match(line) or
@@ -215,7 +215,7 @@ class MarkdownParser:
             Liste von (text, styles) Tupeln
         """
         # Hilfsfunktion für rekursives Parsing
-        parts = []
+        parts: List[Tuple[str, List[str]]] = []
         current_pos = 0
         
         # Alle Patterns sammeln (geordnet nach Priorität)

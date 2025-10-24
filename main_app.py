@@ -8,6 +8,8 @@ import os
 from dotenv import load_dotenv
 from datetime import datetime
 import markdown
+from color_customizer_ui import render_color_customizer, get_current_color_config, update_button_colors
+from company_customizer_ui import render_company_customizer, get_current_company_config
 
 # Seitenkonfiguration
 st.set_page_config(
@@ -91,7 +93,19 @@ with st.sidebar:
         st.session_state.selected_app = "markdown_converter"
         st.rerun()
     
+    if st.button("📜 Impressum", use_container_width=True, type="secondary"):
+        # Öffne die Impressum-Seite (Streamlit Pages)
+        st.switch_page("pages/Impressum.py")
+    
     st.markdown("---")
+    
+    # Farb-Customizer und Company-Customizer (nur wenn nicht auf Startseite)
+    if st.session_state.selected_app != "home":
+        render_color_customizer()
+        st.markdown("---")
+        render_company_customizer()
+        st.markdown("---")
+    
     st.markdown("### ℹ️ Über")
     st.markdown("**VerumVita®**  \nDokumenten-Suite")
     st.markdown("Version 1.0")
@@ -99,6 +113,9 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("📧 info@verumvita.de")
     st.markdown("🌐 www.verumvita.de")
+
+# Button-Farben aus Session State aktualisieren
+update_button_colors()
 
 # Hauptinhalt basierend auf Auswahl
 if st.session_state.selected_app == "home":
@@ -373,8 +390,12 @@ elif st.session_state.selected_app == "angebots_generator":
                 status_text.text("📄 Erstelle Dokumente (PDF & Word)...")
                 progress_bar.progress(80)
                 
+                # Farb- und Firmendaten-Konfiguration aus Session State holen
+                color_config = get_current_color_config()
+                company_config = get_current_company_config()
+                
                 # PDF erstellen
-                pdf_generator = PDFGenerator()
+                pdf_generator = PDFGenerator(color_config, company_config)
                 pdf_path = pdf_generator.create_offer_pdf(
                     offer_content=offer_content,
                     project_title=project_title,
@@ -384,7 +405,7 @@ elif st.session_state.selected_app == "angebots_generator":
                 )
                 
                 # Word-Dokument erstellen
-                docx_generator = DocxGenerator()
+                docx_generator = DocxGenerator(color_config, company_config)
                 docx_path = docx_generator.create_offer_docx(
                     offer_content=offer_content,
                     project_title=project_title,
@@ -565,6 +586,10 @@ Das Projekt wurde erfolgreich abgeschlossen. Alle **Hauptziele** wurden erreicht
             status_text = st.empty()
             
             try:
+                # Farb- und Firmendaten-Konfiguration aus Session State holen
+                color_config = get_current_color_config()
+                company_config = get_current_company_config()
+                
                 # PDF erstellen
                 status_text.text("📄 Erstelle PDF...")
                 progress_bar.progress(50)
@@ -572,7 +597,9 @@ Das Projekt wurde erfolgreich abgeschlossen. Alle **Hauptziele** wurden erreicht
                 pdf_path = create_pdf_from_markdown(
                     markdown_text=markdown_input,
                     title=doc_title if doc_title else None,
-                    author=doc_author
+                    author=doc_author,
+                    color_config=color_config,
+                    company_config=company_config
                 )
                 
                 # Word erstellen
@@ -582,7 +609,9 @@ Das Projekt wurde erfolgreich abgeschlossen. Alle **Hauptziele** wurden erreicht
                 docx_path = create_docx_from_markdown(
                     markdown_text=markdown_input,
                     title=doc_title if doc_title else None,
-                    author=doc_author
+                    author=doc_author,
+                    color_config=color_config,
+                    company_config=company_config
                 )
                 
                 progress_bar.progress(100)

@@ -18,6 +18,8 @@ from typing import List, Optional
 
 from markdown_parser import ParsedDocument, ParsedElement, parse_markdown
 from pdf_generator import PDFGenerator
+from color_config import ColorConfig
+from company_config import CompanyConfig
 
 
 class MarkdownPDFGenerator(PDFGenerator):
@@ -26,8 +28,8 @@ class MarkdownPDFGenerator(PDFGenerator):
     Erbt Design-Elemente vom Standard-PDFGenerator
     """
     
-    def __init__(self):
-        super().__init__()
+    def __init__(self, color_config: Optional[ColorConfig] = None, company_config: Optional[CompanyConfig] = None):
+        super().__init__(color_config, company_config)
         self._add_markdown_styles()
     
     def _add_markdown_styles(self):
@@ -361,7 +363,9 @@ class MarkdownPDFGenerator(PDFGenerator):
 
 # Convenience-Funktion
 def create_pdf_from_markdown(markdown_text: str, title: Optional[str] = None,
-                             author: Optional[str] = None) -> str:
+                             author: Optional[str] = None, 
+                             color_config: Optional[ColorConfig] = None,
+                             company_config: Optional[CompanyConfig] = None) -> str:
     """
     Erstellt ein PDF aus Markdown-Text
     
@@ -369,9 +373,11 @@ def create_pdf_from_markdown(markdown_text: str, title: Optional[str] = None,
         markdown_text: Markdown-formatierter Text
         title: Optionaler Dokumententitel
         author: Optionaler Autor
+        color_config: Optionale Farb-Konfiguration
+        company_config: Optionale Firmendaten-Konfiguration
         
     Returns:
         Pfad zum erstellten PDF
     """
-    generator = MarkdownPDFGenerator()
+    generator = MarkdownPDFGenerator(color_config, company_config)
     return generator.create_markdown_pdf(markdown_text, title, author)

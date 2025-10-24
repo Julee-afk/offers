@@ -10,6 +10,9 @@ from datetime import datetime
 import tempfile
 import os
 import re
+from typing import Optional
+from color_config import ColorConfig
+from company_config import CompanyConfig
 
 class PDFGenerator:
     """
@@ -30,16 +33,26 @@ class PDFGenerator:
     COLOR_ACCENT_PURPLE = HexColor("#9203B6")
     COLOR_WHITE = HexColor("#ffffff")
     
-    # Firmenadresse
-    COMPANY_NAME = "VerumVita®"
-    COMPANY_ADDRESS = "Karmarschstr. 46"
-    COMPANY_CITY = "30159 Hannover"
-    COMPANY_PHONE = "Tel: +49 (0) 511 874 59 101"
-    COMPANY_EMAIL = "info@verumvita.de"
-    COMPANY_WEB = "www.verumvita.de"
-    
-    def __init__(self):
+    def __init__(self, color_config: Optional[ColorConfig] = None, company_config: Optional[CompanyConfig] = None):
+        """
+        Initialisiert den PDF-Generator
+        
+        Args:
+            color_config: Optionale Farb-Konfiguration. Falls None, werden VerumVita Standard-Farben verwendet.
+            company_config: Optionale Firmendaten-Konfiguration. Falls None, werden VerumVita Standard-Daten verwendet.
+        """
         self.width, self.height = A4
+        self.color_config = color_config if color_config is not None else ColorConfig.get_default()
+        self.company_config = company_config if company_config is not None else CompanyConfig.get_default()
+        
+        # Farben aus Config als HexColor-Objekte
+        self.COLOR_PRIMARY_GREEN = HexColor(self.color_config.heading_1)
+        self.COLOR_SECONDARY_GREEN = HexColor(self.color_config.button_hover)
+        self.COLOR_PRIMARY_GRAY = HexColor(self.color_config.main_text)
+        self.COLOR_SECONDARY_GRAY = HexColor(self.color_config.emphasized_text)
+        self.COLOR_ACCENT_PURPLE = HexColor("#9203B6")  # Bleibt fix
+        self.COLOR_WHITE = HexColor("#ffffff")
+        
         self._register_fonts()
         self.styles = self._create_custom_styles()
     
@@ -90,7 +103,7 @@ class PDFGenerator:
             name='CustomTitle',
             parent=styles['Heading1'],
             fontSize=24,
-            textColor=self.COLOR_PRIMARY_GREEN,
+            textColor=HexColor(self.color_config.heading_1),
             spaceAfter=30,
             spaceBefore=20,
             fontName=self.font_name_bold
@@ -101,7 +114,7 @@ class PDFGenerator:
             name='CustomHeading',
             parent=styles['Heading2'],
             fontSize=16,
-            textColor=self.COLOR_PRIMARY_GREEN,
+            textColor=HexColor(self.color_config.heading_2),
             spaceAfter=12,
             spaceBefore=12,
             fontName=self.font_name_bold
@@ -112,7 +125,7 @@ class PDFGenerator:
             name='CustomHeading3',
             parent=styles['Heading3'],
             fontSize=13,
-            textColor=self.COLOR_PRIMARY_GREEN,
+            textColor=HexColor(self.color_config.heading_3),
             spaceAfter=8,
             spaceBefore=8,
             fontName=self.font_name_bold
@@ -123,7 +136,7 @@ class PDFGenerator:
             name='CustomBody',
             parent=styles['BodyText'],
             fontSize=11,
-            textColor=self.COLOR_PRIMARY_GRAY,
+            textColor=HexColor(self.color_config.main_text),
             alignment=TA_JUSTIFY,
             spaceAfter=10,
             leading=14,
@@ -135,7 +148,7 @@ class PDFGenerator:
             name='CustomBullet',
             parent=styles['BodyText'],
             fontSize=11,
-            textColor=self.COLOR_PRIMARY_GRAY,
+            textColor=HexColor(self.color_config.main_text),
             leftIndent=20,
             spaceAfter=8,
             leading=14,
@@ -148,7 +161,7 @@ class PDFGenerator:
             name='CustomEmphasis',
             parent=styles['BodyText'],
             fontSize=11,
-            textColor=self.COLOR_SECONDARY_GRAY,
+            textColor=HexColor(self.color_config.emphasized_text),
             alignment=TA_JUSTIFY,
             spaceAfter=8,
             leading=14,
@@ -160,7 +173,7 @@ class PDFGenerator:
             name='CustomSmall',
             parent=styles['BodyText'],
             fontSize=9,
-            textColor=self.COLOR_SECONDARY_GRAY,
+            textColor=HexColor(self.color_config.small_text),
             spaceAfter=6,
             fontName=self.font_name
         ))
@@ -277,8 +290,8 @@ class PDFGenerator:
         # Dynamische Header-Höhe für Icons (3.5cm für ausreichend Platz)
         header_height = 3.5*cm
         
-        # Grüner Header-Hintergrund (#43AE61)
-        c.setFillColor(self.COLOR_PRIMARY_GREEN)
+        # Header-Hintergrund mit konfigurierbarer Farbe
+        c.setFillColor(HexColor(self.color_config.header_background))
         c.rect(0, self.height - header_height, self.width, header_height, fill=True, stroke=False)
         
         # Icons einfügen (links im Header, 300x100px Original)
@@ -310,13 +323,13 @@ class PDFGenerator:
                 # Fallback: Firmenname als Text (weiß auf grünem Hintergrund)
                 c.setFillColor(self.COLOR_WHITE)
                 c.setFont(self.font_name_bold, 12)
-                company_info = f"{self.COMPANY_NAME}, {self.COMPANY_ADDRESS}, {self.COMPANY_CITY}"
+                company_info = f"{self.company_config.company_name}, {self.company_config.company_address}, {self.company_config.company_city}"
                 c.drawString(2*cm, self.height - header_height/2, company_info)
         else:
             # Fallback: Firmenname als Text (weiß auf grünem Hintergrund)
             c.setFillColor(self.COLOR_WHITE)
             c.setFont(self.font_name_bold, 12)
-            company_info = f"{self.COMPANY_NAME}, {self.COMPANY_ADDRESS}, {self.COMPANY_CITY}"
+            company_info = f"{self.company_config.company_name}, {self.company_config.company_address}, {self.company_config.company_city}"
             c.drawString(2*cm, self.height - header_height/2, company_info)
         
         # Adresse (rechtsbündig, weiß auf grünem Hintergrund)
@@ -329,9 +342,9 @@ class PDFGenerator:
         total_address_height = 3 * address_line_height
         address_start_y = self.height - (header_height - total_address_height) / 2 - 0.4*cm
         
-        c.drawRightString(address_x, address_start_y, self.COMPANY_ADDRESS)
-        c.drawRightString(address_x, address_start_y - address_line_height, self.COMPANY_CITY)
-        c.drawRightString(address_x, address_start_y - 2*address_line_height, self.COMPANY_EMAIL)
+        c.drawRightString(address_x, address_start_y, self.company_config.company_address)
+        c.drawRightString(address_x, address_start_y - address_line_height, self.company_config.company_city)
+        c.drawRightString(address_x, address_start_y - 2*address_line_height, self.company_config.company_email)
         
         c.restoreState()
     
@@ -342,8 +355,8 @@ class PDFGenerator:
         # Footer-Höhe
         footer_height = 2.5*cm
         
-        # Grüner Footer-Hintergrund (wie Header)
-        c.setFillColor(self.COLOR_PRIMARY_GREEN)
+        # Footer-Hintergrund mit konfigurierbarer Farbe
+        c.setFillColor(HexColor(self.color_config.footer_background))
         c.rect(0, 0, self.width, footer_height, fill=True, stroke=False)
         
         # Footer-Text (weiß auf grünem Hintergrund)
@@ -351,11 +364,11 @@ class PDFGenerator:
         c.setFont(self.font_name, 8)
         
         # Firmenname und Adresse
-        footer_text = f"{self.COMPANY_NAME} | {self.COMPANY_ADDRESS}, {self.COMPANY_CITY}"
+        footer_text = f"{self.company_config.company_name} | {self.company_config.company_address}, {self.company_config.company_city}"
         c.drawCentredString(self.width / 2, 1.8*cm, footer_text)
         
         # Kontaktinformationen
-        footer_contact = f"{self.COMPANY_PHONE} | {self.COMPANY_EMAIL} | {self.COMPANY_WEB}"
+        footer_contact = f"{self.company_config.company_phone} | {self.company_config.company_email} | {self.company_config.company_web}"
         c.drawCentredString(self.width / 2, 1.3*cm, footer_contact)
         
         # Seitenzahl (rechtsbündig)
@@ -469,7 +482,7 @@ class PDFGenerator:
         # Grußformel
         story.append(Paragraph("Mit freundlichen Grüßen", self.styles['CustomBody']))
         story.append(Spacer(1, 1*cm))
-        story.append(Paragraph(f"<b>{self.COMPANY_NAME}</b>", self.styles['CustomBody']))
+        story.append(Paragraph(f"<b>{self.company_config.company_name}</b>", self.styles['CustomBody']))
         
         # PDF erstellen mit Header und Footer auf allen Seiten
         def draw_page(canvas, doc):

@@ -6,6 +6,9 @@ from docx.oxml import OxmlElement
 from datetime import datetime
 import tempfile
 import os
+from typing import Optional
+from color_config import ColorConfig
+from company_config import CompanyConfig
 
 class DocxGenerator:
     """
@@ -27,18 +30,26 @@ class DocxGenerator:
     COLOR_ACCENT_PURPLE = RGBColor(146, 3, 182)      # #9203B6
     COLOR_WHITE = RGBColor(255, 255, 255)
     
-    # Firmenadresse
-    COMPANY_NAME = "VerumVita®"
-    COMPANY_ADDRESS = "Karmarschstr. 46"
-    COMPANY_CITY = "30159 Hannover"
-    COMPANY_PHONE = "Tel: +49 (0) 511 XXX XXX"
-    COMPANY_EMAIL = "info@verumvita.de"
-    COMPANY_WEB = "www.verumvita.de"
-    
-    def __init__(self):
-        """Initialisiert den Word-Generator"""
-        # Oswald-Schriftart verwenden
+    def __init__(self, color_config: Optional[ColorConfig] = None, company_config: Optional[CompanyConfig] = None):
+        """
+        Initialisiert den Word-Generator
+        
+        Args:
+            color_config: Optionale Farb-Konfiguration. Falls None, werden VerumVita Standard-Farben verwendet.
+            company_config: Optionale Firmendaten-Konfiguration. Falls None, werden VerumVita Standard-Daten verwendet.
+        """
         self.font_name = 'Oswald'
+        self.color_config = color_config if color_config is not None else ColorConfig.get_default()
+        self.company_config = company_config if company_config is not None else CompanyConfig.get_default()
+        
+        # RGB-Farben aus Config
+        rgb_colors = self.color_config.to_rgb_dict()
+        self.COLOR_PRIMARY_GREEN = RGBColor(*rgb_colors['heading_1'])
+        self.COLOR_SECONDARY_GREEN = RGBColor(*rgb_colors['button_hover'])
+        self.COLOR_PRIMARY_GRAY = RGBColor(*rgb_colors['main_text'])
+        self.COLOR_SECONDARY_GRAY = RGBColor(*rgb_colors['emphasized_text'])
+        self.COLOR_ACCENT_PURPLE = RGBColor(146, 3, 182)  # Bleibt fix
+        self.COLOR_WHITE = RGBColor(255, 255, 255)
     
     def _add_header(self, doc):
         """Fügt Header mit VerumVita-Icons hinzu (mit grünem Hintergrund)"""
@@ -49,12 +60,14 @@ class DocxGenerator:
         header_table = header.add_table(rows=1, cols=2, width=Inches(6.5))
         header_table.autofit = False
         
-        # Grüner Hintergrund für Header-Tabelle (#43AE61)
+        # Hintergrund-Farbe aus Config (Hex ohne #)
+        header_bg_hex = self.color_config.header_background.lstrip('#')
+        
         for row in header_table.rows:
             for cell in row.cells:
-                # Zell-Shading auf Grün setzen
+                # Zell-Shading auf konfigurierte Farbe setzen
                 shading_elm = OxmlElement('w:shd')
-                shading_elm.set(qn('w:fill'), '43AE61')  # Grüner Hintergrund
+                shading_elm.set(qn('w:fill'), header_bg_hex)
                 cell._element.get_or_add_tcPr().append(shading_elm)
                 
                 # Padding für besseren Abstand
@@ -89,7 +102,7 @@ class DocxGenerator:
         
         # Fallback: Firmenname als Text (weiß auf grünem Hintergrund)
         if not icons_added:
-            company_info = f"{self.COMPANY_NAME}"
+            company_info = f"{self.company_config.company_name}"
             left_run = left_para.add_run(company_info)
             left_run.font.name = self.font_name
             left_run.font.size = Pt(14)
@@ -102,9 +115,9 @@ class DocxGenerator:
         right_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         
         address_lines = [
-            self.COMPANY_ADDRESS,
-            self.COMPANY_CITY,
-            self.COMPANY_EMAIL
+            self.company_config.company_address,
+            self.company_config.company_city,
+            self.company_config.company_email
         ]
         
         for i, line in enumerate(address_lines):
@@ -128,10 +141,12 @@ class DocxGenerator:
         footer_table = footer.add_table(rows=1, cols=1, width=Inches(6.5))
         footer_table.autofit = False
         
-        # Grüner Hintergrund für Footer (#43AE61)
+        # Hintergrund-Farbe aus Config (Hex ohne #)
+        footer_bg_hex = self.color_config.footer_background.lstrip('#')
+        
         footer_cell = footer_table.rows[0].cells[0]
         shading_elm = OxmlElement('w:shd')
-        shading_elm.set(qn('w:fill'), '43AE61')
+        shading_elm.set(qn('w:fill'), footer_bg_hex)
         footer_cell._element.get_or_add_tcPr().append(shading_elm)
         
         # Padding für Footer-Zelle
@@ -149,7 +164,7 @@ class DocxGenerator:
         contact_para = footer_cell.paragraphs[0]
         contact_para.alignment = WD_ALIGN_PARAGRAPH.CENTER
         
-        footer_text = f"{self.COMPANY_NAME} | {self.COMPANY_ADDRESS}, {self.COMPANY_CITY}"
+        footer_text = f"{self.company_config.company_name} | {self.company_config.company_address}, {self.company_config.company_city}"
         run1 = contact_para.add_run(footer_text)
         run1.font.name = self.font_name
         run1.font.size = Pt(8)
@@ -157,7 +172,7 @@ class DocxGenerator:
         
         contact_para.add_run('\n')
         
-        footer_contact = f"{self.COMPANY_PHONE} | {self.COMPANY_EMAIL} | {self.COMPANY_WEB}"
+        footer_contact = f"{self.company_config.company_phone} | {self.company_config.company_email} | {self.company_config.company_web}"
         run2 = contact_para.add_run(footer_contact)
         run2.font.name = self.font_name
         run2.font.size = Pt(8)
@@ -475,7 +490,7 @@ class DocxGenerator:
         doc.add_paragraph()  # Leerzeile für Unterschrift
         
         signature_para = doc.add_paragraph()
-        signature_run = signature_para.add_run(self.COMPANY_NAME)
+        signature_run = signature_para.add_run(self.company_config.company_name)
         signature_run.font.name = self.font_name
         signature_run.font.bold = True
         signature_run.font.color.rgb = self.COLOR_PRIMARY_GRAY

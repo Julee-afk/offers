@@ -4,16 +4,22 @@ Konvertiert geparste Markdown-Dokumente in professionelle Word-Dokumente
 """
 
 from docx import Document
-from docx.shared import Pt, RGBColor, Inches, Cm
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Pt, Cm
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 from datetime import datetime
 import tempfile
-from typing import List, Optional
+from typing import List, Optional, TYPE_CHECKING
 
-from markdown_parser import ParsedDocument, ParsedElement, parse_markdown
+if TYPE_CHECKING:
+    from docx.document import Document as DocumentType
+else:
+    DocumentType = None
+    
+from markdown_parser import ParsedElement, parse_markdown
 from docx_generator import DocxGenerator
+from color_config import ColorConfig
+from company_config import CompanyConfig
 
 
 class MarkdownDocxGenerator(DocxGenerator):
@@ -22,8 +28,8 @@ class MarkdownDocxGenerator(DocxGenerator):
     Erbt Design-Elemente vom Standard-DocxGenerator
     """
     
-    def __init__(self):
-        super().__init__()
+    def __init__(self, color_config: Optional[ColorConfig] = None, company_config: Optional[CompanyConfig] = None):
+        super().__init__(color_config, company_config)
     
     def create_markdown_docx(self, markdown_text: str, title: Optional[str] = None,
                             author: Optional[str] = None) -> str:
@@ -107,7 +113,7 @@ class MarkdownDocxGenerator(DocxGenerator):
         
         return docx_path
     
-    def _add_element_to_doc(self, doc: Document, element: ParsedElement):
+    def _add_element_to_doc(self, doc, element: ParsedElement):
         """Fügt ein geparste Element zum Dokument hinzu"""
         
         if element.element_type == 'heading':
@@ -131,7 +137,7 @@ class MarkdownDocxGenerator(DocxGenerator):
         elif element.element_type == 'table':
             self._add_table_element(doc, element)
     
-    def _add_heading_element(self, doc: Document, element: ParsedElement):
+    def _add_heading_element(self, doc, element: ParsedElement):
         """Fügt eine Überschrift hinzu"""
         level = element.level or 1
         
@@ -153,7 +159,7 @@ class MarkdownDocxGenerator(DocxGenerator):
         
         doc.add_paragraph()  # Leerzeile nach Überschrift
     
-    def _add_paragraph_element(self, doc: Document, element: ParsedElement):
+    def _add_paragraph_element(self, doc, element: ParsedElement):
         """Fügt einen Absatz hinzu"""
         para = doc.add_paragraph()
         self._add_formatted_runs(para, element.content)
@@ -166,7 +172,7 @@ class MarkdownDocxGenerator(DocxGenerator):
         
         doc.add_paragraph()  # Leerzeile
     
-    def _add_list_element(self, doc: Document, element: ParsedElement):
+    def _add_list_element(self, doc, element: ParsedElement):
         """Fügt eine Liste hinzu"""
         is_ordered = element.metadata.get('ordered', False)
         
@@ -195,7 +201,7 @@ class MarkdownDocxGenerator(DocxGenerator):
         
         doc.add_paragraph()  # Leerzeile nach Liste
     
-    def _add_code_block_element(self, doc: Document, element: ParsedElement):
+    def _add_code_block_element(self, doc, element: ParsedElement):
         """Fügt einen Code-Block hinzu"""
         code_text = element.content
         language = element.language or 'text'
@@ -229,7 +235,7 @@ class MarkdownDocxGenerator(DocxGenerator):
         
         doc.add_paragraph()  # Leerzeile
     
-    def _add_quote_element(self, doc: Document, element: ParsedElement):
+    def _add_quote_element(self, doc, element: ParsedElement):
         """Fügt ein Zitat hinzu"""
         para = doc.add_paragraph()
         
@@ -272,13 +278,13 @@ class MarkdownDocxGenerator(DocxGenerator):
         
         doc.add_paragraph()  # Leerzeile
     
-    def _add_horizontal_rule_element(self, doc: Document):
+    def _add_horizontal_rule_element(self, doc):
         """Fügt eine horizontale Linie hinzu"""
         para = doc.add_paragraph()
         self._add_horizontal_line(para, self.COLOR_PRIMARY_GREEN)
         doc.add_paragraph()  # Leerzeile
     
-    def _add_table_element(self, doc: Document, element: ParsedElement):
+    def _add_table_element(self, doc, element: ParsedElement):
         """Fügt eine Tabelle hinzu"""
         table_data = element.content
         headers = table_data['headers']
@@ -364,7 +370,9 @@ class MarkdownDocxGenerator(DocxGenerator):
 
 # Convenience-Funktion
 def create_docx_from_markdown(markdown_text: str, title: Optional[str] = None,
-                              author: Optional[str] = None) -> str:
+                              author: Optional[str] = None,
+                              color_config: Optional[ColorConfig] = None,
+                              company_config: Optional[CompanyConfig] = None) -> str:
     """
     Erstellt ein Word-Dokument aus Markdown-Text
     
@@ -372,9 +380,11 @@ def create_docx_from_markdown(markdown_text: str, title: Optional[str] = None,
         markdown_text: Markdown-formatierter Text
         title: Optionaler Dokumententitel
         author: Optionaler Autor
+        color_config: Optionale Farb-Konfiguration
+        company_config: Optionale Firmendaten-Konfiguration
         
     Returns:
         Pfad zum erstellten Word-Dokument
     """
-    generator = MarkdownDocxGenerator()
+    generator = MarkdownDocxGenerator(color_config, company_config)
     return generator.create_markdown_docx(markdown_text, title, author)
