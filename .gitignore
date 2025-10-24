@@ -1,0 +1,62 @@
+# .gitignore für VerumVita® Angebots-Generator
+
+# Umgebungsvariablen und Secrets
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+ENV/
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Temporäre Dateien
+*.pdf
+*.png
+*.jpg
+*.jpeg
+temp_*
+tmp_*
+
+# Logs
+*.log
+logs/
+
+# Streamlit
+.streamlit/secrets.toml
